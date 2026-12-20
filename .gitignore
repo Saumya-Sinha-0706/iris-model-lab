@@ -1,0 +1,6 @@
+.deps/
+.venv/
+.vercel/
+tmp/
+__pycache__/
+*.pyc

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ {'home': 'Compare models', 'why': 'Why this model?', 'run': 'Run the model'}[page] }} | Iris Model Lab</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <nav aria-label="Main navigation">
+      <a class="brand" href="/">Iris Model Lab</a>
+      <div class="links">
+        <a href="/" {% if page == 'home' %}aria-current="page"{% endif %}>Compare</a>
+        <a href="/why" {% if page == 'why' %}aria-current="page"{% endif %}>Why this model?</a>
+        <a href="/run" {% if page == 'run' %}aria-current="page"{% endif %}>Run model</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+  {% if page == 'home' %}
+    <section class="hero">
+      <div>
+        <h1>Which model can identify an iris?</h1>
+        <p>Three classifiers predict the species of a flower from four measurements. Compare their scores, then try the winning model on a real dataset row.</p>
+        <a class="button" href="/run">Run the model</a>
+      </div>
+      <aside>
+        <span>Selected model</span>
+        <strong>{{ winner.name }}</strong>
+        <span>{{ '%.2f'|format(winner.validation * 100) }}% average validation accuracy</span>
+      </aside>
+    </section>
+    <section class="panel">
+      <h2>Model comparison</h2>
+      <p>Validation accuracy is averaged over five folds of the training data. Held-out accuracy comes from 30 flowers kept aside until evaluation.</p>
+      <table>
+        <thead><tr><th scope="col">Model</th><th scope="col">Validation</th><th scope="col">Held-out</th></tr></thead>
+        <tbody>
+          {% for result in results %}
+          <tr {% if result.name == winner.name %}class="selected"{% endif %}>
+            <th scope="row">{{ result.name }}</th>
+            <td>{{ '%.2f'|format(result.validation * 100) }}%</td>
+            <td>{{ '%.2f'|format(result.holdout * 100) }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  {% elif page == 'why' %}
+    <h1>Why {{ winner.name|lower }}?</h1>
+    <section class="panel">
+      <h2>How we chose</h2>
+      <p>{{ winner.name }} had the highest average validation accuracy, {{ '%.2f'|format(winner.validation * 100) }}%. When models share the top score, we choose the simpler one.</p>
+      <p>{{ winner.description }} On 30 held-out flowers, it correctly classified {{ (winner.holdout * 30)|round|int }}.</p>
+      <h2>Where it fits</h2>
+      <p>The model is suitable for demonstrating three-species classification from sepal and petal measurements. The dataset has 150 flowers, so performance on other collections and species is unknown.</p>
+    </section>
+    <section class="panel">
+      <h2>How the three models work</h2>
+      {% for result in results %}
+      <p><strong>{{ result.name }}.</strong> {{ result.description }}</p>
+      {% endfor %}
+    </section>
+  {% else %}
+    <h1>Run the model</h1>
+    <p>Choose a dataset row to see the {{ winner.name|lower }} prediction beside the recorded species.</p>
+    <section class="panel">
+      <form method="post">
+        <label>Dataset split
+          <select name="split">
+            {% for name, size in sizes.items() %}
+            <option value="{{ name }}" data-size="{{ size }}" {% if name == split %}selected{% endif %}>{{ name }} ({{ size }} rows)</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Row number
+          <input type="number" name="row" min="1" max="{{ sizes[split] }}" value="{{ row }}" required>
+        </label>
+        <button class="button" type="submit">Predict species</button>
+      </form>
+      <p class="note">Training rows were used to fit the model. Choose held-out rows to try flowers it had never seen during training.</p>
+    </section>
+    {% if prediction %}
+    <section class="panel prediction">
+      <h2>Prediction for {{ split|lower }} row {{ row }}</h2>
+      <p><strong>Predicted:</strong> {{ prediction.predicted|capitalize }}<br>
+         <strong>Recorded:</strong> {{ prediction.actual|capitalize }}<br>
+         {{ 'The species match.' if prediction.correct else 'The species differ.' }}</p>
+      <dl>
+        {% for name, value in prediction.measurements.items() %}
+        <div><dt>{{ name|capitalize }}</dt><dd>{{ '%.1f'|format(value) }}</dd></div>
+        {% endfor %}
+      </dl>
+    </section>
+    {% endif %}
+    <script>
+      const split = document.querySelector('select[name="split"]');
+      const row = document.querySelector('input[name="row"]');
+      split.addEventListener('change', () => {
+        row.max = split.selectedOptions[0].dataset.size;
+        if (Number(row.value) > Number(row.max)) row.value = 1;
+      });
+    </script>
+  {% endif %}
+  </main>
+  <footer><a href="/report.pdf">Read the PDF report</a></footer>
+</body>
+</html>
